@@ -67,7 +67,7 @@ def resource_dir() -> Path:
 
 
 def app_dir() -> Path:
-    env_dir = os.environ.get("LUMINOUS_PROHIBITED_APP_DIR")
+    env_dir = os.environ.get("LUMINOUS_AGAPE_APP_DIR")
     if env_dir:
         return Path(env_dir)
     if getattr(sys, "frozen", False):
@@ -294,15 +294,15 @@ def launch_gui() -> int:
     import tkinter as tk
     from tkinter import filedialog, messagebox, ttk
 
-    # Agape Crimson (Maggot Baits) palette
-    BG = "#080B12"
-    PANEL = "#101724"
-    HEADER = "#1C2E48"
-    HEADER_BTN = "#274166"
-    TEXT = "#EEF6FF"
-    MUTED = "#A6C2DF"
-    MINT = "#8FD8C2"
-    ACCENT = "#3878B8"
+    # Agape Amber palette
+    BG = "#0E0804"
+    PANEL = "#180E08"
+    HEADER = "#3A1F0C"
+    HEADER_BTN = "#542E12"
+    TEXT = "#FFF0DE"
+    MUTED = "#D9B898"
+    MINT = "#F0B670"
+    ACCENT = "#E4862A"
 
     root = tk.Tk()
     root.title(f"Luminous Agape Setup v{APP_VERSION} — Maggot Baits PSP & PC")
