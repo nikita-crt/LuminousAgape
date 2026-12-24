@@ -615,24 +615,24 @@ void render_music_player_2000s(SDL_Renderer *r, const Museum &museum, const VnEn
     draw_landscape(r, elapsed, is_playing, sora_sky);
 
     // Header
-    st.draw_shadow(20, 8, "Music & SFX", {255, 240, 242, 255}, {48, 12, 18, 200}, 19, FontKind::Title);
-    st.draw_shadow(22, 31, "Maggot Baits Soundtrack Player", {248, 224, 228, 255}, {56, 16, 24, 175}, 11,
+    st.draw_shadow(20, 8, "Music & SFX", {255, 244, 232, 255}, {48, 24, 8, 200}, 19, FontKind::Title);
+    st.draw_shadow(22, 31, "Maggot Baits Soundtrack Player", {250, 230, 204, 255}, {58, 28, 10, 175}, 11,
                    FontKind::Body);
 
     // Soft top-right rounded status pill
-    const char *badge_lbl = is_playing ? "Now Playing" : "Crimson Deck";
-    ui_fill_round_rect(r, 344, 15, 118, 20, 10, {28, 10, 14, 232});
-    ui_stroke_round_rect(r, 344, 15, 118, 20, 10, {212, 82, 100, 220});
-    ui_draw_diamond(r, 356, 25, 3, is_playing ? Col{238, 112, 128, 255} : Col{182, 112, 124, 220});
-    st.draw(364, 18, badge_lbl, is_playing ? Col{255, 226, 230, 255} : Col{226, 182, 190, 255}, 10,
+    const char *badge_lbl = is_playing ? "Now Playing" : "Amber Deck";
+    ui_fill_round_rect(r, 344, 15, 118, 20, 10, {28, 15, 6, 232});
+    ui_stroke_round_rect(r, 344, 15, 118, 20, 10, {228, 134, 42, 220});
+    ui_draw_diamond(r, 356, 25, 3, is_playing ? Col{250, 174, 82, 255} : Col{196, 138, 84, 220});
+    st.draw(364, 18, badge_lbl, is_playing ? Col{255, 234, 206, 255} : Col{232, 198, 158, 255}, 10,
             FontKind::Body);
 
     // Left: Themed Audio Player deck
     constexpr int dx = 18, dy = 52, dw = 242, dh = 188;
-    ui_draw_double_card(r, dx, dy, dw, dh, 12, {22, 9, 13, 242}, {212, 82, 100, 220}, {132, 42, 56, 128},
+    ui_draw_double_card(r, dx, dy, dw, dh, 12, {22, 12, 6, 242}, {228, 134, 42, 220}, {142, 82, 28, 128},
                         {4, 4, 8, 140});
-    st.draw(dx + 12, dy + 8, "Luminous Sound", {244, 196, 204, 255}, 10, FontKind::Title);
-    st.draw(dx + dw - 34, dy + 9, "OGG", {238, 166, 176, 255}, 9, FontKind::Body);
+    st.draw(dx + 12, dy + 8, "Luminous Sound", {250, 210, 158, 255}, 10, FontKind::Title);
+    st.draw(dx + dw - 34, dy + 9, "OGG", {244, 186, 114, 255}, 9, FontKind::Body);
 
     const auto items = state.filtered_items(museum);
     if (!items.empty()) {

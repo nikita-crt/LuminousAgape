@@ -2048,26 +2048,26 @@ void draw_styled_textbox(SDL_Renderer *r, const UiTheme &theme, const TextBoxPre
     }
 
     if (prefs.style == BoxStyleId::Original) {
-        // Maggot Baits (CLOCKUP) PC style: deep blood-crimson translucent box with crisp rose-gold border.
+        // Maggot Baits (CLOCKUP) PC style: dark ember-amber translucent box with crisp amber-gold border.
         bw = 468;
         bh = (prefs.size == BoxSizeId::Compact) ? 58 : ((prefs.size == BoxSizeId::Large) ? 90 : 74);
         const int bx = (kScreenW - bw) / 2;
         const int by = kScreenH - bh - (prefs.show_quick_bar ? 15 : 4);
         const std::uint8_t bg_a =
             static_cast<std::uint8_t>(std::max(100, std::min(238, prefs.opacity_pct * 212 / 100)));
-        ui_fill(r, bx, by, bw, bh, {18, 7, 11, bg_a});
-        ui_stroke_round_rect(r, bx, by, bw, bh, 2, {195, 68, 86, 220});
-        ui_fill(r, bx, by, bw, 2, {226, 98, 116, 225});
+        ui_fill(r, bx, by, bw, bh, {20, 11, 5, bg_a});
+        ui_stroke_round_rect(r, bx, by, bw, bh, 2, {228, 134, 42, 220});
+        ui_fill(r, bx, by, bw, 2, {248, 174, 88, 225});
 
-        const Rgba pc_fill{252, 240, 242, 255};
-        const Rgba pc_out{14, 4, 8, 255};
+        const Rgba pc_fill{254, 244, 230, 255};
+        const Rgba pc_out{16, 8, 4, 255};
         if (!speaker.empty()) {
             const int sp_sz = std::max(11, font_sz);
             const int sw = std::max(74, st.measure_width(speaker, sp_sz, FontKind::Title) + 20);
             ui_fill(r, bx, by - 19, sw, 18,
-                    {28, 10, 16, static_cast<std::uint8_t>(std::min(242, bg_a + 14))});
-            ui_stroke_round_rect(r, bx, by - 19, sw, 18, 0, {195, 68, 86, 220});
-            ui_fill(r, bx, by - 19, 3, 18, {226, 78, 98, 250});
+                    {30, 16, 8, static_cast<std::uint8_t>(std::min(242, bg_a + 14))});
+            ui_stroke_round_rect(r, bx, by - 19, sw, 18, 0, {228, 134, 42, 220});
+            ui_fill(r, bx, by - 19, 3, 18, {240, 152, 54, 250});
             st.draw_outlined(bx + 11, by - 16, speaker, pc_fill, pc_out, sp_sz, FontKind::Title);
         }
 
