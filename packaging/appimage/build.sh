@@ -93,6 +93,7 @@ PY="${PYTHON:-python3}"
   --add-data "$ROOT/tools/ystb_compile.py:." \
   --add-data "$ROOT/tools/build_maggot_data.py:." \
   --add-data "$ROOT/tools/pack_pak.py:." \
+  --add-data "$ROOT/tools/setup_base.py:." \
   --add-data "$ROOT/tools/build_movies.py:." \
   --add-data "$ROOT/assets/logo_120.png:." \
   "$ROOT/tools/setup_gui.py"
@@ -133,16 +134,7 @@ esac
 EOF
 chmod +x "$APPDIR/AppRun"
 
-cat > "$APPDIR/LuminousAgapeSetup.desktop" <<'EOF'
-[Desktop Entry]
-Type=Application
-Name=Luminous Agape Setup
-Comment=Install Maggot Baits on PSP and PC (bring your own game data)
-Exec=LuminousAgapeSetup
-Icon=luminousagape
-Categories=Game;
-Terminal=false
-EOF
+"$PY" "$ROOT/tools/gen_desktop.py" "$ROOT/game.json" "$APPDIR/LuminousAgapeSetup.desktop"
 
 cp "$ROOT/assets/logo_120.png" "$APPDIR/luminousagape.png"
 cp "$ROOT/assets/logo_120.png" "$APPDIR/.DirIcon"

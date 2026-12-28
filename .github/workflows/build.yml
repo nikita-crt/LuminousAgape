@@ -101,6 +101,7 @@ jobs:
             --add-data "tools/build_maggot_data.py;." `
             --add-data "tools/pack_pak.py;." `
             --add-data "tools/build_movies.py;." `
+            --add-data "tools/setup_base.py;." `
             --add-data "assets/logo_120.png;." `
             tools/setup_gui.py
           Copy-Item dist/LuminousAgapeSetup.exe dist_win/LuminousAgapeSetup.exe

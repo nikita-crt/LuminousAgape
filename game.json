@@ -1,0 +1,13 @@
+{
+  "slug": "LuminousAgape",
+  "title": "Luminous Agape",
+  "desktop_name": "Luminous Agape Setup",
+  "desktop_comment": "Install Maggot Baits on PSP and PC (bring your own game data)",
+  "game_name": "Maggot Baits",
+  "engine": "YU-RIS v481",
+  "accent": "#E4862A",
+  "min_scripts": 170,
+  "has_voices": true,
+  "has_videos": true,
+  "video_source": "op.ypf"
+}
