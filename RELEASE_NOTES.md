@@ -1,3 +1,11 @@
+## v0.1.20
+
+- Synced `kVersion` and installer `APP_VERSION` to **`0.1.20`**.
+
+> **Note:** No copyrighted game files are included. Supply your own PC copy of the game.
+
+---
+
 ## v0.1.19
 
 - Replaced the inherited *Totono* blue/white advance bars with the authentic glowing **magenta ring (`◯`)** inline at the end of the active dialogue/narration line.
