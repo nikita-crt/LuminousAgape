@@ -1,3 +1,11 @@
+## v0.1.14
+
+- Replaced the inherited `Clinical White` light theme with **`Amber Parchment`** (*Warm candlelit vellum*).
+
+> **Note:** No copyrighted game files are included. Supply your own PC copy of the game.
+
+---
+
 ## v0.1.13
 
 - Added `kMaxSeOggBytes` (`320 KB`) guard before `Mix_LoadWAV()` in `play_se()` / `play_env_se()` to skip oversized SE clips (`921 KB` / `352 KB`) that can stall or OOM the PSP.
