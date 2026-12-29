@@ -1,3 +1,13 @@
+## v0.1.18
+
+- Synced in-game **`kVersion`** (`0.1.7 → 0.1.18`).
+- Ported the modern **`LRVN` screen effects opcode set** (`OP_SHAKE = 32`, `OP_ZOOM = 33`, `OP_FX = 34`, `OP_TRANSITION = 35`) into `src/vn_engine.hpp` and `src/vn_vm.cpp`.
+- Automatically hides the **dialogue textbox and quick bar** during active BG crossfades and transitions (`bg_fade_active_ || trans_active_`).
+
+> **Note:** No copyrighted game files are included. Supply your own PC copy of the game.
+
+---
+
 ## v0.1.17
 
 - Fixed Windows self-updater asset lookup to download and extract `<Game>-Windows-and-PSP.zip` (replacing `<Game>Setup.exe` + `EBOOT.PBP` in place and relaunching automatically).
