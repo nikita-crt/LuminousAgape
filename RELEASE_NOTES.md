@@ -1,3 +1,11 @@
+## v0.1.16
+
+- Customized **Backlog** overlay palette (dark espresso/amber & light `Amber Parchment`), replacing the inherited `euphoria` blue.
+
+> **Note:** No copyrighted game files are included. Supply your own PC copy of the game.
+
+---
+
 ## v0.1.15
 
 - Windows Setup launcher now self-updates in place (downloads `.exe.new`, swaps via `.bat`, and relaunches automatically instead of downloading side-by-side or opening GitHub).
