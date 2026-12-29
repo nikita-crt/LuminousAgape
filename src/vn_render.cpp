@@ -294,31 +294,22 @@ void draw_styled_textbox(SDL_Renderer *r, const UiTheme &theme, const TextBoxPre
     }
 
     if (prefs.style == BoxStyleId::Original) {
-        // Maggot Baits (CLOCKUP) PC style: dark ember-amber translucent box with crisp amber-gold border.
-        bw = 468;
+        // Maggot Baits (CLOCKUP) PC style: frameless floating crisp white text with dark black outline,
+        // no box, no border, and no nameplate tab.
+        bw = 456;
         bh = (prefs.size == BoxSizeId::Compact) ? 58 : ((prefs.size == BoxSizeId::Large) ? 90 : 74);
         const int bx = (kScreenW - bw) / 2;
-        const int by = kScreenH - bh - (prefs.show_quick_bar ? 15 : 4);
-        const std::uint8_t bg_a =
-            static_cast<std::uint8_t>(std::max(100, std::min(238, prefs.opacity_pct * 212 / 100)));
-        ui_fill(r, bx, by, bw, bh, {20, 11, 5, bg_a});
-        ui_stroke_round_rect(r, bx, by, bw, bh, 2, {228, 134, 42, 220});
-        ui_fill(r, bx, by, bw, 2, {248, 174, 88, 225});
+        const int by = kScreenH - bh - (prefs.show_quick_bar ? 16 : 6);
 
-        const Rgba pc_fill{254, 244, 230, 255};
-        const Rgba pc_out{16, 8, 4, 255};
+        const Rgba pc_fill{250, 250, 250, 255};
+        const Rgba pc_out{0, 0, 0, 245};
+        const int pad_x = 12;
         if (!speaker.empty()) {
             const int sp_sz = std::max(11, font_sz);
-            const int sw = std::max(74, st.measure_width(speaker, sp_sz, FontKind::Title) + 20);
-            ui_fill(r, bx, by - 19, sw, 18,
-                    {30, 16, 8, static_cast<std::uint8_t>(std::min(242, bg_a + 14))});
-            ui_stroke_round_rect(r, bx, by - 19, sw, 18, 0, {228, 134, 42, 220});
-            ui_fill(r, bx, by - 19, 3, 18, {240, 152, 54, 250});
-            st.draw_outlined(bx + 11, by - 16, speaker, pc_fill, pc_out, sp_sz, FontKind::Title);
+            st.draw_outlined(bx + pad_x, by - 16, speaker, {255, 214, 152, 255}, pc_out, sp_sz, FontKind::Title);
         }
 
-        const int pad_x = 14;
-        const int pad_y = (prefs.size == BoxSizeId::Compact) ? 9 : 11;
+        const int pad_y = (prefs.size == BoxSizeId::Compact) ? 8 : 10;
         if (is_end_msg) {
             st.draw_outlined(bx + pad_x, by + pad_y + 2, "End of converted scenario.", pc_fill, pc_out,
                              font_sz, body_kind);

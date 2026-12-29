@@ -1,3 +1,11 @@
+## v0.1.12
+
+- Updated the **Original** textbox style to match **Maggot Baits PC**: completely frameless floating crisp white text with black outline (no box, no border, no nameplate tab).
+
+> **Note:** No copyrighted game files are included. Supply your own PC copy of the game.
+
+---
+
 ## v0.1.11
 
 - Fixed the 1-frame Auto Mode text flicker when advancing to the next line.
