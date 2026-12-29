@@ -1,3 +1,12 @@
+## v0.1.21
+
+- Fixed `Optional Add-Ons` copy-paste string (`453 Scenes` → **`178 Scenes`**).
+- Synced `kVersion` and `APP_VERSION` to **`0.1.21`**.
+
+> **Note:** No copyrighted game files are included. Supply your own PC copy of the game.
+
+---
+
 ## v0.1.20
 
 - Synced `kVersion` and installer `APP_VERSION` to **`0.1.20`**.
