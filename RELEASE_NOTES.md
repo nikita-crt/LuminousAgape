@@ -1,3 +1,11 @@
+## v0.1.13
+
+- Added `kMaxSeOggBytes` (`320 KB`) guard before `Mix_LoadWAV()` in `play_se()` / `play_env_se()` to skip oversized SE clips (`921 KB` / `352 KB`) that can stall or OOM the PSP.
+
+> **Note:** No copyrighted game files are included. Supply your own PC copy of the game.
+
+---
+
 ## v0.1.12
 
 - Updated the **Original** textbox style to match **Maggot Baits PC**: completely frameless floating crisp white text with black outline (no box, no border, no nameplate tab).
