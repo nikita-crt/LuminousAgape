@@ -19,6 +19,8 @@ OP_SE = 9
 OP_BLACKOUT = 11
 OP_CHANGE = 12
 OP_FLASH = 22
+OP_CAMERA = 27
+OP_ZOOM = 33
 
 # Repeating 4-byte XOR key verified from 0x00 padding alignment in Maggot Baits YSTB v481.
 YSTB_KEY = bytes([0x43, 0x2F, 0x06, 0xB0])
@@ -62,8 +64,8 @@ def clean_str(s: str) -> str:
         .replace("\u2018", "'")
         .replace("\u2019", "'")
         .replace("\u2026", "...")
-        .replace("\u2014", "--")
-        .replace("==", "--")
+        .replace("\u2014", "\u2014")
+        .replace("==", "\u2014")
         .replace("\u2013", "-")
         .replace("\u00a0", " ")
         .replace("\u3000", " ")
@@ -71,6 +73,7 @@ def clean_str(s: str) -> str:
         .replace("\u300d", '"')
         .replace("\r", " ")
         .replace("\n", " ")
+        .replace("\u00a7", "")
     )
     return re.sub(r"\s{2,}", " ", s).strip()
 
@@ -118,6 +121,10 @@ def compile_ystb(
     pending_voice = ""
     hitret_id = 1
     last_scene_label = ""
+    sp_z_cur: Optional[int] = None
+    sp_x_cur: int = 0
+    sp_y_cur: int = 0
+    sp_has_bg = False
     apos = 0
 
     def emit(op: int, *args: str) -> None:
@@ -155,9 +162,37 @@ def compile_ystb(
                     emit(OP_CLEAR_CHAR, "")
                     emit(OP_CG, stem)
                     stats["bgs"] += 1
+                    sp_has_bg = True
+                    sp_z_cur = None
+                    sp_x_cur = 0
+                    sp_y_cur = 0
                 elif stem in known_chars:
                     emit(OP_CHAR, stem, "0", "0", "1")
                     stats["chars"] += 1
+            elif macro == "es.SP.Z.SET" and sp_has_bg and len(vals) >= 4:
+                z_val = vals[2][1]
+                dur_ms = vals[3][1] or 0
+                if z_val is not None:
+                    z_pct = max(100, min(200, z_val))
+                    if dur_ms > 0 and sp_z_cur is not None and sp_z_cur != z_pct:
+                        emit(OP_ZOOM, str(sp_z_cur), str(z_pct), str(min(dur_ms, 25000)))
+                    sp_z_cur = z_pct
+            elif macro == "es.SP.X.SET" and sp_has_bg and len(vals) >= 4:
+                x_val = vals[2][1]
+                dur_ms = vals[3][1] or 0
+                if x_val is not None:
+                    nx = max(-40, min(40, x_val // 8))
+                    if dur_ms > 0 and nx != sp_x_cur:
+                        emit(OP_CAMERA, str(nx), str(sp_y_cur), str(min(dur_ms, 25000)))
+                    sp_x_cur = nx
+            elif macro == "es.SP.Y.SET" and sp_has_bg and len(vals) >= 4:
+                y_val = vals[2][1]
+                dur_ms = vals[3][1] or 0
+                if y_val is not None:
+                    ny = max(-30, min(30, y_val // 8))
+                    if dur_ms > 0 and ny != sp_y_cur:
+                        emit(OP_CAMERA, str(sp_x_cur), str(ny), str(min(dur_ms, 25000)))
+                    sp_y_cur = ny
             elif macro == "es.SP.ST.SET" and len(vals) >= 3:
                 ch = Path((vals[2][0] or "").replace("\\", "/")).stem.lower()
                 if not ch:

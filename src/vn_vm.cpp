@@ -81,6 +81,23 @@ bool read_file_bytes(const std::string &path, std::vector<std::uint8_t> &out) {
     return static_cast<bool>(in.read(reinterpret_cast<char *>(out.data()), size));
 }
 
+std::string normalize_em_dash(std::string s) {
+    const std::string em = "\xE2\x80\x94";
+    std::size_t pos = 0;
+    while ((pos = s.find("--", pos)) != std::string::npos) {
+        s.replace(pos, 2, em);
+        pos += em.size();
+    }
+    // Strip trailing YU-RIS page-break / wait control marker ("§", UTF-8 C2 A7).
+    while (s.size() >= 2 && static_cast<unsigned char>(s[s.size() - 2]) == 0xC2u &&
+           static_cast<unsigned char>(s[s.size() - 1]) == 0xA7u) {
+        s.resize(s.size() - 2);
+    }
+    while (!s.empty() && std::isspace(static_cast<unsigned char>(s.back())))
+        s.pop_back();
+    return s;
+}
+
 bool is_event_cg_name(const std::string &lower_name) {
     if (lower_name.size() >= 2 && lower_name[0] == 'e' &&
         std::isalpha(static_cast<unsigned char>(lower_name[1]))) {
@@ -188,6 +205,8 @@ bool VnEngine::load_scenario(const std::string &stem, std::size_t start_pc, bool
     speaker_.clear();
     voice_.clear();
     line_.clear();
+    nvl_history_.clear();
+    last_text_was_nvl_ = false;
     pending_choices_.clear();
     choosing_ = false;
     choice_sel_ = 0;
@@ -203,6 +222,8 @@ bool VnEngine::load_scenario(const std::string &stem, std::size_t start_pc, bool
         flash_active_ = false;
         cam_from_x_ = cam_from_y_ = cam_to_x_ = cam_to_y_ = 0;
         cam_start_ = -1.f;
+        cam_zoom_from_ = cam_zoom_to_ = 1.f;
+        cam_zoom_start_ = -1.f;
     }
     lines_since_autosave_ = 0;
     if (auto_run)
@@ -228,9 +249,21 @@ void VnEngine::run_until_pause() {
         switch (ins.opcode) {
         case OP_TEXT:
             if (ins.args.size() >= 3) {
-                speaker_ = to_ascii_safe(str(ins.args[0]));
+                const std::string next_speaker = to_ascii_safe(str(ins.args[0]));
+                if (next_speaker.empty()) {
+                    if (last_text_was_nvl_ && !line_.empty()) {
+                        nvl_history_.push_back(line_);
+                        if (nvl_history_.size() > 6u)
+                            nvl_history_.erase(nvl_history_.begin());
+                    }
+                    last_text_was_nvl_ = true;
+                } else {
+                    nvl_history_.clear();
+                    last_text_was_nvl_ = false;
+                }
+                speaker_ = next_speaker;
                 voice_ = str(ins.args[1]);
-                line_ = to_ascii_safe(str(ins.args[2]));
+                line_ = normalize_em_dash(str(ins.args[2]));
                 mark_line_read(current_scenario_, pc_, line_);
                 push_backlog(speaker_, voice_, line_, current_scenario_, pc_);
                 capture_rollback();
@@ -254,6 +287,8 @@ void VnEngine::run_until_pause() {
                 const std::string cg = str(ins.args[0]);
                 if (is_event_cg_name(lower_str(cg)))
                     clear_char_textures();
+                nvl_history_.clear();
+                last_text_was_nvl_ = false;
                 set_bg(cg, true);
             }
             break;
@@ -308,6 +343,8 @@ void VnEngine::run_until_pause() {
             break;
         case OP_BLACKOUT:
             blackout_ = true;
+            nvl_history_.clear();
+            last_text_was_nvl_ = false;
             set_bg("black", true);
             clear_char_textures();
             break;
@@ -368,6 +405,8 @@ void VnEngine::run_until_pause() {
         case OP_HIDE:
             speaker_.clear();
             line_.clear();
+            nvl_history_.clear();
+            last_text_was_nvl_ = false;
             break;
         case OP_SHAKE:
             if (textbox_prefs_.screen_effects) {

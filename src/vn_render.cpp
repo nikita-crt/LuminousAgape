@@ -260,6 +260,105 @@ void VnEngine::render_quick_bar(const UiTheme &theme) const {
     ui_draw_prompt_bar_center(renderer_, kScreenW / 2, y + h / 2, items, idle, 8, 8);
 }
 
+void draw_magenta_ring(SDL_Renderer *r, int cx, int cy, float elapsed) {
+    const float pulse = 0.72f + 0.28f * std::sin(elapsed * 4.5f);
+    const std::uint8_t ga = static_cast<std::uint8_t>(pulse * 115.f);
+    const std::uint8_t ma = static_cast<std::uint8_t>(pulse * 250.f);
+    ui_stroke_circle(r, cx, cy, 5, {190, 24, 102, ga});
+    ui_stroke_circle(r, cx, cy, 4, {236, 48, 128, ma});
+    ui_stroke_circle(r, cx, cy, 3, {255, 132, 194, static_cast<std::uint8_t>(pulse * 220.f)});
+}
+
+void draw_nvl_overlay(SDL_Renderer *r, const TextBoxPrefs &prefs,
+                      const std::vector<std::string> &history, const std::string &current,
+                      float elapsed, bool show_advance_prompt, std::size_t visible_chars) {
+    SoftText &st = soft_text();
+    struct BypassGuiFontGuard {
+        SoftText &s;
+        explicit BypassGuiFontGuard(SoftText &st_) : s(st_) { s.set_bypass_gui_font(true); }
+        ~BypassGuiFontGuard() { s.set_bypass_gui_font(false); }
+    } bypass_guard(st);
+
+    const FontKind body_kind = display_font_kind(prefs.display_font);
+    const int font_sz = (prefs.size == BoxSizeId::Compact) ? 10 : ((prefs.size == BoxSizeId::Large) ? 12 : 11);
+    const int line_h = font_sz + 4;
+    const int para_gap = 7;
+    const int pad_x = 18;
+    const int start_y = 14;
+    const int max_y = kScreenH - (prefs.show_quick_bar ? 26 : 12);
+    const int wrap_w = kScreenW - pad_x * 2 - 14;
+
+    const auto cur_lines = st.wrap_px(current, wrap_w, font_sz, body_kind);
+    const int cur_h = std::max(line_h, static_cast<int>(cur_lines.size()) * line_h);
+
+    // Keep as many recent history paragraphs as fit cleanly above current line (zero overflow).
+    std::vector<std::vector<std::string>> shown_hist;
+    int used_h = cur_h;
+    for (int i = static_cast<int>(history.size()) - 1; i >= 0; --i) {
+        auto hlines = st.wrap_px(history[static_cast<std::size_t>(i)], wrap_w, font_sz, body_kind);
+        if (hlines.empty())
+            continue;
+        const int hh = static_cast<int>(hlines.size()) * line_h + para_gap;
+        if (start_y + used_h + hh > max_y)
+            break;
+        used_h += hh;
+        shown_hist.push_back(std::move(hlines));
+    }
+    std::reverse(shown_hist.begin(), shown_hist.end());
+
+    // Silky smooth top vignette so white NVL text remains crisp over bright backgrounds.
+    const int vig_h = std::min(kScreenH, start_y + used_h + 30);
+    const int vig_solid_h = std::min(vig_h, start_y + used_h + 6);
+    if (vig_solid_h > 0)
+        fill(r, 0, 0, kScreenW, vig_solid_h, 4, 4, 10, 104);
+    const int fade_h = vig_h - vig_solid_h;
+    for (int fy = 0; fy < fade_h; ++fy) {
+        const std::uint8_t a = static_cast<std::uint8_t>(104 * (fade_h - fy) / std::max(1, fade_h));
+        fill(r, 0, vig_solid_h + fy, kScreenW, 1, 4, 4, 10, a);
+    }
+
+    const Rgba hist_fill{238, 238, 244, 242};
+    const Rgba cur_fill{252, 252, 255, 255};
+    const Rgba pc_out{0, 0, 0, 235};
+
+    int y = start_y;
+    for (const auto &hlines : shown_hist) {
+        for (const std::string &ln : hlines) {
+            st.draw_outlined(pad_x, y, ln, hist_fill, pc_out, font_sz, body_kind);
+            y += line_h;
+        }
+        y += para_gap;
+    }
+
+    std::size_t budget = visible_chars;
+    int ring_x = pad_x + 8;
+    int ring_y = y + line_h / 2;
+    for (int i = 0; i < static_cast<int>(cur_lines.size()); ++i) {
+        if (budget == 0)
+            break;
+        const std::string &full_line = cur_lines[static_cast<std::size_t>(i)];
+        const int ly = y + i * line_h;
+        if (budget >= full_line.size()) {
+            budget -= full_line.size();
+            st.draw_outlined(pad_x, ly, full_line, cur_fill, pc_out, font_sz, body_kind);
+            ring_x = pad_x + st.measure_width(full_line, font_sz, body_kind) + 9;
+            ring_y = ly + line_h / 2;
+        } else {
+            const std::size_t snap = utf8_snap_len(full_line, budget);
+            const int clip_w = st.measure_width(full_line.substr(0, snap), font_sz, body_kind);
+            if (clip_w > 0)
+                st.draw_outlined_clipped(pad_x, ly, full_line, cur_fill, pc_out, clip_w, font_sz, body_kind);
+            ring_x = pad_x + clip_w + 9;
+            ring_y = ly + line_h / 2;
+            budget = 0;
+        }
+    }
+
+    if (show_advance_prompt) {
+        draw_magenta_ring(r, std::min(kScreenW - 14, ring_x), ring_y, elapsed);
+    }
+}
+
 void draw_styled_textbox(SDL_Renderer *r, const UiTheme &theme, const TextBoxPrefs &prefs,
                          const std::string &speaker, const std::string &text, float elapsed,
                          bool show_advance_prompt, bool is_end_msg, std::size_t visible_chars) {
@@ -310,6 +409,8 @@ void draw_styled_textbox(SDL_Renderer *r, const UiTheme &theme, const TextBoxPre
         }
 
         const int pad_y = (prefs.size == BoxSizeId::Compact) ? 8 : 10;
+        int ring_x = bx + bw - 16;
+        int ring_y = by + bh - 12;
         if (is_end_msg) {
             st.draw_outlined(bx + pad_x, by + pad_y + 2, "End of converted scenario.", pc_fill, pc_out,
                              font_sz, body_kind);
@@ -327,6 +428,8 @@ void draw_styled_textbox(SDL_Renderer *r, const UiTheme &theme, const TextBoxPre
                 if (budget >= full_line.size()) {
                     budget -= full_line.size();
                     st.draw_outlined(bx + pad_x, ly, full_line, pc_fill, pc_out, font_sz, body_kind);
+                    ring_x = bx + pad_x + st.measure_width(full_line, font_sz, body_kind) + 9;
+                    ring_y = ly + line_h / 2;
                 } else {
                     const std::size_t snap = utf8_snap_len(full_line, budget);
                     const int clip_w = st.measure_width(full_line.substr(0, snap), font_sz, body_kind);
@@ -334,14 +437,14 @@ void draw_styled_textbox(SDL_Renderer *r, const UiTheme &theme, const TextBoxPre
                         st.draw_outlined_clipped(bx + pad_x, ly, full_line, pc_fill, pc_out, clip_w, font_sz,
                                                  body_kind);
                     }
+                    ring_x = bx + pad_x + clip_w + 9;
+                    ring_y = ly + line_h / 2;
                     budget = 0;
                 }
             }
         }
         if (show_advance_prompt) {
-            const int ay = by + bh - 12 + static_cast<int>(std::sin(elapsed * 4.2f) * 1.5f);
-            ui_fill(r, bx + bw - 18, ay, 9, 2, {158, 214, 255, 245});
-            ui_fill(r, bx + bw - 15, ay + 3, 6, 2, {220, 240, 255, 235});
+            draw_magenta_ring(r, std::min(kScreenW - 14, ring_x), ring_y, elapsed);
         }
         return;
     }
@@ -422,7 +525,7 @@ void VnEngine::render(float elapsed, bool paused) {
     if (!paused)
         tick_playtime(elapsed);
 
-    // Smooth camera pan offset
+    // Smooth camera pan & zoom (driven by real script OP_CAMERA / OP_ZOOM)
     int cam_dx = cam_to_x_, cam_dy = cam_to_y_;
     if (cam_start_ >= 0.f) {
         const float ct = (elapsed - cam_start_) / std::max(0.05f, cam_dur_);
@@ -434,11 +537,25 @@ void VnEngine::render(float elapsed, bool paused) {
             cam_dy = cam_from_y_ + static_cast<int>((cam_to_y_ - cam_from_y_) * ease);
         }
     }
-    const int bg_margin = (cam_dx != 0 || cam_dy != 0) ? 16 : 0;
+    float cam_zoom = cam_zoom_to_;
+    if (cam_zoom_start_ >= 0.f) {
+        const float zt = (elapsed - cam_zoom_start_) / std::max(0.05f, cam_zoom_dur_);
+        if (zt >= 1.0f)
+            cam_zoom_start_ = -1.f;
+        else {
+            const float ease = std::max(0.f, zt);
+            cam_zoom = cam_zoom_from_ + (cam_zoom_to_ - cam_zoom_from_) * ease;
+        }
+    }
+    cam_zoom = std::max(1.0f, std::min(1.65f, cam_zoom));
+    const int bg_margin = std::max(0, std::max(std::abs(cam_dx), std::abs(cam_dy)) + 4);
 
     auto draw_bg_layer = [&](SDL_Texture *tex, bool is_solid, SDL_Color solid, std::uint8_t alpha) {
-        SDL_Rect full{-bg_margin + cam_dx, -bg_margin + cam_dy, kScreenW + bg_margin * 2,
-                      kScreenH + bg_margin * 2};
+        const int dw = static_cast<int>(static_cast<float>(kScreenW + bg_margin * 2) * cam_zoom);
+        const int dh = static_cast<int>(static_cast<float>(kScreenH + bg_margin * 2) * cam_zoom);
+        const int dx = (kScreenW - dw) / 2 + cam_dx;
+        const int dy = (kScreenH - dh) / 2 + cam_dy;
+        SDL_Rect full{dx, dy, dw, dh};
         if (!is_solid && tex != nullptr) {
             SDL_SetTextureAlphaMod(tex, alpha);
             SDL_RenderCopy(renderer_, tex, nullptr, &full);
@@ -623,8 +740,13 @@ void VnEngine::render(float elapsed, bool paused) {
                                ? *active_theme_
                                : get_theme(light_theme_ ? ThemeId::SoraSky8Bit : ThemeId::NightRabbit);
     if (!bg_fade_active_ && !trans_active_) {
-        draw_styled_textbox(renderer_, theme, textbox_prefs_, speaker_, line_, elapsed,
-                            waiting_ && line_fully_shown_, ended_, vis_chars);
+        if (textbox_prefs_.style == BoxStyleId::Original && speaker_.empty() && !ended_) {
+            draw_nvl_overlay(renderer_, textbox_prefs_, nvl_history_, line_, elapsed,
+                             waiting_ && line_fully_shown_, vis_chars);
+        } else {
+            draw_styled_textbox(renderer_, theme, textbox_prefs_, speaker_, line_, elapsed,
+                                waiting_ && line_fully_shown_, ended_, vis_chars);
+        }
         render_quick_bar(theme);
     }
 

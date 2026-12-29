@@ -297,6 +297,8 @@ class VnEngine {
     std::string speaker_;
     std::string voice_;
     std::string line_;
+    std::vector<std::string> nvl_history_;
+    bool last_text_was_nvl_{};
     bool cur_line_was_read_{};
     bool waiting_{};
     bool blackout_{};

@@ -1,3 +1,10 @@
+## v0.1.19
+
+- Replaced the inherited *Totono* blue/white advance bars with the authentic glowing **magenta ring (`◯`)** inline at the end of the active dialogue/narration line.
+- Added **NVL narration mode** for the `Original` textbox style: frameless top-down white narration with soft dark top vignette, automatic paragraph accumulation, and zero-overflow pagination.
+- Compiled YU-RIS `es.SP.X/Y/Z.SET` background camera pans and zooms into `OP_CAMERA` / `OP_ZOOM` in `tools/ystb_compile.py` and wired smooth zoom scaling in `vn_render.cpp`.
+- Converted `--` to proper typographic em-dash (`—`) during playback and compilation.
+
 ## v0.1.18
 
 - Synced in-game **`kVersion`** (`0.1.7 → 0.1.18`).
