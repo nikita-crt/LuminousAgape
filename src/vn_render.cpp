@@ -396,19 +396,26 @@ void draw_styled_textbox(SDL_Renderer *r, const UiTheme &theme, const TextBoxPre
         // Maggot Baits (CLOCKUP) PC style: frameless floating crisp white text with dark black outline,
         // no box, no border, and no nameplate tab.
         bw = 456;
-        bh = (prefs.size == BoxSizeId::Compact) ? 58 : ((prefs.size == BoxSizeId::Large) ? 90 : 74);
+        const int pad_x = 12;
+        const int pad_y = (prefs.size == BoxSizeId::Compact) ? 8 : 10;
+        const int orig_max_lines = std::max(max_lines, 7);
+        const std::vector<std::string> lines =
+            is_end_msg ? std::vector<std::string>{} : st.wrap_px(text, bw - pad_x * 2 - 14, font_sz, body_kind);
+        const int shown_lines = is_end_msg
+                                    ? 2
+                                    : std::max(1, std::min(static_cast<int>(lines.size()), orig_max_lines));
+        const int base_bh = (prefs.size == BoxSizeId::Compact) ? 58 : ((prefs.size == BoxSizeId::Large) ? 90 : 74);
+        bh = std::max(base_bh, pad_y * 2 + shown_lines * line_h + 4);
         const int bx = (kScreenW - bw) / 2;
         const int by = kScreenH - bh - (prefs.show_quick_bar ? 16 : 6);
 
         const Rgba pc_fill{250, 250, 250, 255};
         const Rgba pc_out{0, 0, 0, 245};
-        const int pad_x = 12;
         if (!speaker.empty()) {
             const int sp_sz = std::max(11, font_sz);
             st.draw_outlined(bx + pad_x, by - 16, speaker, {255, 214, 152, 255}, pc_out, sp_sz, FontKind::Title);
         }
 
-        const int pad_y = (prefs.size == BoxSizeId::Compact) ? 8 : 10;
         int ring_x = bx + bw - 16;
         int ring_y = by + bh - 12;
         if (is_end_msg) {
@@ -418,9 +425,8 @@ void draw_styled_textbox(SDL_Renderer *r, const UiTheme &theme, const TextBoxPre
                              "Press Confirm for next scene, or Back for menu.", {198, 226, 248, 255}, pc_out,
                              std::max(10, font_sz - 1), body_kind);
         } else {
-            const auto lines = st.wrap_px(text, bw - pad_x * 2 - 14, font_sz, body_kind);
             std::size_t budget = visible_chars;
-            for (int i = 0; i < static_cast<int>(lines.size()) && i < max_lines; ++i) {
+            for (int i = 0; i < static_cast<int>(lines.size()) && i < orig_max_lines; ++i) {
                 if (budget == 0)
                     break;
                 const std::string &full_line = lines[static_cast<std::size_t>(i)];
