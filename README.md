@@ -19,6 +19,8 @@ Bring your legal PC copy of **Maggot Baits** (YU-RIS `YPF v481`) to **PSP**, **P
 >
 > *Maggot Baits* is an extreme adult horror/dark fantasy visual novel (**18+ / NSFW**) containing sexually explicit scenes, **extreme graphic violence, gore, body horror, and deeply disturbing themes**.
 >
+**Supported PC version:** *Maggot Baits* — PC MangaGamer Windows edition (YU-RIS `YPF v481`).
+
 > This repository contains **ZERO copyrighted, NSFW, or explicit game content** — only original MIT-licensed engine code, conversion tools, open-source fonts, documentation, and original branding. You must supply your own legally obtained PC copy to build and run it.
 
 ---
