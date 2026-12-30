@@ -1,3 +1,15 @@
+## v0.1.25
+
+- **Fixed `char_slot_key()` character collisions (`src/vn_engine.cpp`):** parses YU-RIS `st_*` character tokens cleanly (`st_ser`/`st_sho`/`st_sim`/`st_sun`, `st_igo`/`st_iza`, `st_caa`/`st_car`, `st_ail`/`st_ali`) so simultaneous characters no longer overwrite each other on stage.
+- **Fixed `OP_CAMERA` double division (`src/vn_engine.cpp`):** removed redundant `/ 16` and `/ 20` scaling in `set_camera()` (since `ystb_compile.py` already emits PSP pixel offsets `[-40..40]`/`[-30..30]`), restoring full camera pans cleanly with dynamic overscan.
+- **PSP GU safety (`src/vn_engine.cpp`):** added `clamp_char_surface()` width guard (`<= 480 px`) and `std::stable_sort` for deterministic sprite Z-order.
+- No script rebuild required — just update **`EBOOT.PBP`** (via Luminous Hub or GitHub Releases).
+- Synced `kVersion` and `APP_VERSION` to **`0.1.25`**.
+
+> **Note:** No copyrighted game files are included. Supply your own PC copy of the game.
+
+---
+
 ## v0.1.24
 
 - **Setup Launcher reliability & Windows/Linux polish (`tools/setup_gui.py`, `tools/setup_base.py`):**
