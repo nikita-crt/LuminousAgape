@@ -8,7 +8,7 @@ Bring your legal PC copy of **Maggot Baits** (YU-RIS `YPF v481`) to **PSP**, **P
 
 ![Platform](https://img.shields.io/badge/platform-PSP%20%7C%20PPSSPP%20%7C%20Windows%20%7C%20Linux-informational)
 ![Engine](https://img.shields.io/badge/engine-C%2B%2B17%20%2F%20SDL2-00599C)
-![Version](https://img.shields.io/badge/version-v0.1.23-blue)
+![Version](https://img.shields.io/badge/version-v0.1.24-blue)
 ![Assets](https://img.shields.io/badge/game%20files-not%20included-green)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
