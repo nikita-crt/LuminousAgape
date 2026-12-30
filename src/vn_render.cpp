@@ -312,9 +312,17 @@ void draw_nvl_overlay(SDL_Renderer *r, const TextBoxPrefs &prefs,
     if (vig_solid_h > 0)
         fill(r, 0, 0, kScreenW, vig_solid_h, 4, 4, 10, 104);
     const int fade_h = vig_h - vig_solid_h;
-    for (int fy = 0; fy < fade_h; ++fy) {
-        const std::uint8_t a = static_cast<std::uint8_t>(104 * (fade_h - fy) / std::max(1, fade_h));
-        fill(r, 0, vig_solid_h + fy, kScreenW, 1, 4, 4, 10, a);
+    if (fade_h > 0) {
+        constexpr int kBands = 8;
+        for (int b = 0; b < kBands; ++b) {
+            const int y0 = (fade_h * b) / kBands;
+            const int y1 = (fade_h * (b + 1)) / kBands;
+            if (y1 <= y0)
+                continue;
+            const int mid = (y0 + y1) / 2;
+            const std::uint8_t a = static_cast<std::uint8_t>(104 * (fade_h - mid) / std::max(1, fade_h));
+            fill(r, 0, vig_solid_h + y0, kScreenW, y1 - y0, 4, 4, 10, a);
+        }
     }
 
     const Rgba hist_fill{238, 238, 244, 242};
@@ -533,7 +541,9 @@ void VnEngine::render(float elapsed, bool paused) {
 
     // Smooth camera pan & zoom (driven by real script OP_CAMERA / OP_ZOOM)
     int cam_dx = cam_to_x_, cam_dy = cam_to_y_;
-    if (cam_start_ >= 0.f) {
+    if (cam_start_ != -1.f) {
+        if (cam_start_ < 0.f)
+            cam_start_ = elapsed;
         const float ct = (elapsed - cam_start_) / std::max(0.05f, cam_dur_);
         if (ct >= 1.0f)
             cam_start_ = -1.f;
@@ -544,13 +554,28 @@ void VnEngine::render(float elapsed, bool paused) {
         }
     }
     float cam_zoom = cam_zoom_to_;
-    if (cam_zoom_start_ >= 0.f) {
+    if (cam_zoom_start_ != -1.f) {
+        if (cam_zoom_start_ < 0.f)
+            cam_zoom_start_ = elapsed;
         const float zt = (elapsed - cam_zoom_start_) / std::max(0.05f, cam_zoom_dur_);
         if (zt >= 1.0f)
             cam_zoom_start_ = -1.f;
         else {
             const float ease = std::max(0.f, zt);
             cam_zoom = cam_zoom_from_ + (cam_zoom_to_ - cam_zoom_from_) * ease;
+        }
+    }
+    if (textbox_prefs_.screen_effects && shake_amp_ > 0) {
+        if (shake_start_ < 0.f)
+            shake_start_ = elapsed;
+        const float st_t = (elapsed - shake_start_) / std::max(0.05f, shake_dur_);
+        if (st_t >= 1.0f) {
+            shake_amp_ = 0;
+            shake_start_ = -1.f;
+        } else {
+            const float decay = 1.f - std::max(0.f, st_t);
+            cam_dx += static_cast<int>(std::sin(elapsed * 62.f) * static_cast<float>(shake_amp_) * decay);
+            cam_dy += static_cast<int>(std::cos(elapsed * 54.f) * static_cast<float>(shake_amp_) * decay * 0.6f);
         }
     }
     cam_zoom = std::max(1.0f, std::min(1.65f, cam_zoom));
@@ -573,6 +598,8 @@ void VnEngine::render(float elapsed, bool paused) {
     fill(renderer_, 0, 0, kScreenW, kScreenH, 0, 0, 0, 255);
 
     if (bg_fade_active_) {
+        if (bg_fade_start_ < 0.f)
+            bg_fade_start_ = elapsed;
         const float t = (elapsed - bg_fade_start_) / std::max(0.05f, bg_fade_dur_);
         if (t >= 1.0f) {
             clear_prev_bg();
@@ -607,12 +634,16 @@ void VnEngine::render(float elapsed, bool paused) {
                 continue;
             }
             std::uint8_t alpha = 255;
-            if (textbox_prefs_.screen_effects && slot.fade_start >= 0.f) {
+            if (textbox_prefs_.screen_effects && slot.fade_start != -1.f) {
+                if (slot.fade_start < 0.f)
+                    slot.fade_start = elapsed;
                 const float ct = (elapsed - slot.fade_start) / std::max(0.06f, char_fade_dur);
                 if (ct < 1.f)
                     alpha = static_cast<std::uint8_t>(std::max(0.f, ct) * 255.f);
             }
-            if (slot.move_start >= 0.f) {
+            if (slot.move_start != -1.f) {
+                if (slot.move_start < 0.f)
+                    slot.move_start = elapsed;
                 const float mt = (elapsed - slot.move_start) / std::max(0.05f, slot.move_dur);
                 if (mt >= 1.0f) {
                     slot.x = slot.move_to_x;
@@ -668,12 +699,48 @@ void VnEngine::render(float elapsed, bool paused) {
     }
 
     if (flash_active_) {
+        if (flash_start_ < 0.f)
+            flash_start_ = elapsed;
         const float ft = (elapsed - flash_start_) / std::max(0.05f, flash_dur_);
         if (ft >= 1.0f)
             flash_active_ = false;
         else {
             const std::uint8_t fa = static_cast<std::uint8_t>((1.0f - std::max(0.f, ft)) * 220.f);
             fill(renderer_, 0, 0, kScreenW, kScreenH, flash_color_.r, flash_color_.g, flash_color_.b, fa);
+        }
+    }
+
+    if (trans_active_) {
+        if (!textbox_prefs_.screen_effects) {
+            trans_active_ = false;
+            trans_start_ = -1.f;
+        } else {
+            if (trans_start_ < 0.f)
+                trans_start_ = elapsed;
+            const float tt = (elapsed - trans_start_) / std::max(0.12f, trans_dur_);
+            if (tt >= 1.0f) {
+                trans_active_ = false;
+                trans_start_ = -1.f;
+            } else {
+                const float u = std::max(0.f, std::min(1.f, tt));
+                const float inv = 1.0f - u;
+                const float ease = inv * inv;
+                if (trans_kind_ == "eyelid") {
+                    const int lid = static_cast<int>(ease * (kScreenH / 2 + 4));
+                    fill(renderer_, 0, 0, kScreenW, lid, 0, 0, 0, 248);
+                    fill(renderer_, 0, kScreenH - lid, kScreenW, lid, 0, 0, 0, 248);
+                } else if (trans_kind_ == "slide_u" || trans_kind_ == "slide_d") {
+                    const int sh = static_cast<int>(kScreenH * ease);
+                    const int y0 = (trans_kind_ == "slide_d") ? 0 : (kScreenH - sh);
+                    fill(renderer_, 0, y0, kScreenW, sh, 0, 0, 0, 245);
+                } else if (trans_kind_ == "slide_l" || trans_kind_ == "slide_r") {
+                    const int sw = static_cast<int>(kScreenW * ease);
+                    const int x0 = (trans_kind_ == "slide_r") ? 0 : (kScreenW - sw);
+                    fill(renderer_, x0, 0, sw, kScreenH, 0, 0, 0, 245);
+                } else {
+                    fill(renderer_, 0, 0, kScreenW, kScreenH, 0, 0, 0, static_cast<std::uint8_t>(ease * 235.f));
+                }
+            }
         }
     }
 
@@ -706,7 +773,8 @@ void VnEngine::render(float elapsed, bool paused) {
         !skip_mode_) {
         cps = std::max(14.f, static_cast<float>(line_.size()) / (last_voice_dur_sec_ * 0.90f));
     }
-    if (!paused && waiting_ && !line_fully_shown_ && cps > 0.f) {
+    const bool in_transition = (bg_fade_active_ || trans_active_);
+    if (!paused && !in_transition && waiting_ && !line_fully_shown_ && cps > 0.f) {
         if (line_start_elapsed_ < 0.f)
             line_start_elapsed_ = elapsed;
         const float dt = std::max(0.f, elapsed - line_start_elapsed_);
@@ -717,7 +785,7 @@ void VnEngine::render(float elapsed, bool paused) {
         } else {
             vis_chars = calc;
         }
-    } else if (!paused && waiting_ && line_fully_shown_ && line_done_elapsed_ < 0.f) {
+    } else if (!paused && !in_transition && waiting_ && line_fully_shown_ && line_done_elapsed_ < 0.f) {
         line_done_elapsed_ = elapsed;
     }
 
@@ -725,7 +793,7 @@ void VnEngine::render(float elapsed, bool paused) {
     // and waits for active voice lines to finish before starting the reading pause!
     const float raw_auto = auto_mode_delay_sec(textbox_prefs_.auto_speed);
     const float auto_delay = auto_mode_ ? (raw_auto > 0.f ? raw_auto : 2.6f) : raw_auto;
-    if (!paused && auto_mode_ && auto_delay > 0.f && waiting_ && line_fully_shown_ && !choosing_ &&
+    if (!paused && !in_transition && auto_mode_ && auto_delay > 0.f && waiting_ && line_fully_shown_ && !choosing_ &&
         !backlog_open_) {
         if (textbox_prefs_.auto_wait_voice && is_voice_playing()) {
             // Keep resetting the post-voice pause clock until the voice line finishes speaking.
@@ -735,7 +803,7 @@ void VnEngine::render(float elapsed, bool paused) {
             run_until_pause();
             // Prevent 1-frame flash of the new line using the previous line's vis_chars.
             vis_chars = line_fully_shown_ ? line_.size() : 0u;
-            if (++lines_since_autosave_ >= 10) {
+            if (++lines_since_autosave_ >= 25) {
                 lines_since_autosave_ = 0;
                 save_progress();
             }
